@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Qibla Compass</title>
+  <style>
+    body {
+      background-color: #1e1e2f;
+      color: white;
+      text-align: center;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+    canvas {
+      background-color: #2c2c3c;
+      border-radius: 50%;
+      box-shadow: 0 0 15px #000000aa;
+    }
+  </style>
+</head>
+<body>
+  <h1>Qibla Compass</h1>
+  <p>Allow location & motion permissions. Rotate your phone flat.</p>
+  <canvas id="compass" width="300" height="300"></canvas>
+
+  <script>
+    const canvas = document.getElementById('compass');
+    const ctx = canvas.getContext('2d');
+    let qiblaDirection = null;
+
+    // Step 1: Get user's location
+    navigator.geolocation.getCurrentPosition((position) => {
+      const userLat = position.coords.latitude;
+      const userLng = position.coords.longitude;
+
+      // Kaaba location
+      const kaabaLat = 21.4225;
+      const kaabaLng = 39.8262;
+
+      // Convert to radians
+      const phiK = kaabaLat * Math.PI / 180;
+      const phiU = userLat * Math.PI / 180;
+      const lambdaK = kaabaLng * Math.PI / 180;
+      const lambdaU = userLng * Math.PI / 180;
+
+      // Calculate Qibla direction
+      const qibla = Math.atan2(
+        Math.sin(lambdaK - lambdaU),
+        Math.cos(phiU) * Math.tan(phiK) - Math.sin(phiU) * Math.cos(lambdaK - lambdaU)
+      );
+
+      qiblaDirection = (qibla * 180 / Math.PI + 360) % 360;
+    });
+
+    // Step 2: Draw the compass
+    function drawCompass(heading) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Outer circle
+      ctx.beginPath();
+      ctx.arc(150, 150, 140, 0, 2 * Math.PI);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // N/E/S/W labels
+      ctx.fillStyle = "#fff";
+      ctx.font = "20px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("N", 150, 40);
+      ctx.fillText("S", 150, 280);
+      ctx.fillText("W", 40, 155);
+      ctx.fillText("E", 260, 155);
+
+      // North arrow (red)
+      const northAngle = -heading * Math.PI / 180;
+      ctx.beginPath();
+      ctx.moveTo(150, 150);
+      ctx.lineTo(150 + 100 * Math.sin(northAngle), 150 - 100 * Math.cos(northAngle));
+      ctx.strokeStyle = "red";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Qibla arrow (gold)
+      if (qiblaDirection !== null) {
+        const angle = (qiblaDirection - heading) * Math.PI / 180;
+        ctx.beginPath();
+        ctx.moveTo(150, 150);
+        ctx.lineTo(150 + 100 * Math.sin(angle), 150 - 100 * Math.cos(angle));
+        ctx.strokeStyle = "gold";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
+    }
+
+    // Step 3: Update with device orientation
+    window.addEventListener('deviceorientationabsolute', (event) => {
+      const heading = event.alpha || 0; // Device heading
+      drawCompass(heading);
+    });
+
+    // Initial draw
+    drawCompass(0);
+  </script>
+</body>
+</html>
